@@ -26,6 +26,7 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 public final class GameModule implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static final String SCRIPT = "https://usr/js/game.js";
+    private static final int SCRIPT_TYPE_TEXT = 3;
     private static String modulePath;
     private Context context;
     private Handler worker;
@@ -47,10 +48,12 @@ public final class GameModule implements IXposedHookLoadPackage, IXposedHookZygo
                 try {
                     controller = loadAsset("controller.js"); ghost = loadAsset("ghost.js");
                     Class<?> cls = XposedHelpers.findClass("com.tencent.mm.plugin.appbrand.jsruntime.h", context.getClassLoader());
-                    java.util.Set<XC_MethodHook.Unhook> hooks = XposedBridge.hookAllMethods(cls, "k0", new XC_MethodHook() {
+                    XC_MethodHook loader = new XC_MethodHook() {
                         @Override protected void beforeHookedMethod(MethodHookParam call) { patchRequests(call); }
-                    });
-                    if (hooks.isEmpty()) throw new IllegalStateException("JSRuntime loader method unavailable");
+                    };
+                    int hooks = 0;
+                    for (String name : new String[] {"k0", "G"}) hooks += XposedBridge.hookAllMethods(cls, name, loader).size();
+                    if (hooks == 0) throw new IllegalStateException("JSRuntime loader method unavailable");
                     context.getContentResolver().registerContentObserver(State.CONFIG, false, new ContentObserver(worker) {
                         @Override public void onChange(boolean selfChange, Uri uri) { worker.post(() -> synchronize()); }
                     });
@@ -93,10 +96,10 @@ public final class GameModule implements IXposedHookLoadPackage, IXposedHookZygo
                 } else {
                     source = (String) XposedHelpers.getObjectField(request, "scriptText");
                 }
-                if (source == null) continue;
+                if (source == null || !source.contains("HorrorDormitory")) continue;
+                target = true;
                 String patched = BundlePatcher.patch(source, controller, ghost);
-                if (patched == null) continue;
-                XposedHelpers.setIntField(request, "scriptType", XposedHelpers.getStaticIntField(request.getClass(), "SCRIPT_TYPE_TEXT"));
+                XposedHelpers.setIntField(request, "scriptType", SCRIPT_TYPE_TEXT);
                 XposedHelpers.setObjectField(request, "scriptText", patched);
                 XposedHelpers.setObjectField(request, "scriptFd", null);
                 XposedHelpers.setObjectField(request, "scriptWxaFd", null);
@@ -104,13 +107,13 @@ public final class GameModule implements IXposedHookLoadPackage, IXposedHookZygo
                 XposedHelpers.setObjectField(request, "cacheCategory", null);
                 XposedHelpers.setIntField(request, "lineNumber", 0);
                 runtime = new WeakReference<>(call.thisObject);
-                target = true; error = "";
+                error = "";
                 worker.postDelayed(() -> synchronize(), 300);
                 XposedBridge.log("MgssLock: target bundle connected");
             } catch (Throwable failure) {
                 error = failure.toString();
                 XposedBridge.log("MgssLock: original script retained: " + failure);
-                if (error.contains("signature") || error.contains("scope")) { target = true; worker.post(() -> report(null)); }
+                if (target) worker.post(() -> report(null));
             }
         }
     }

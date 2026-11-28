@@ -42,6 +42,8 @@
 
 1.1.2 增加小游戏 WXA 包版本 116 的适配，覆盖新脚本结构及资源、广告、猎梦者字段映射，同时保留原脚本支持。已核对设备包源码并静态审查改动；本轮未执行行为测试，实机功能待验收。
 
+1.1.4 支持微信 8.0.80 和小游戏包版本 117，修复脚本请求转换导致的开关失效。点击桌面图标直接显示悬浮球，点悬浮球展开面板；已移除独立启动页。首次使用时按系统提示授予悬浮窗权限，返回后自动启动。
+
 ## 运行要求
 
 - Android 11（API 30）或更高版本。
@@ -57,7 +59,7 @@
 2. 在手机上安装 APK。
 3. 在 LSPosed 中启用「宿舍 · 锁定」，勾选微信作用域。
 4. 完全关闭并重新启动微信。
-5. 打开「宿舍 · 锁定」，允许显示悬浮窗。
+5. 点击桌面的「宿舍 · 锁定」图标，首次使用时允许显示悬浮窗并返回，悬浮球自动出现。
 
 Release 同时提供 `SHA256SUMS.txt`。Linux 可将两个文件放在同一目录后执行 `sha256sum --check SHA256SUMS.txt`，macOS 可执行 `shasum -a 256 -c SHA256SUMS.txt`；Windows 可执行：
 
@@ -70,8 +72,8 @@ Get-FileHash .\mgss-lock-1.0.2.apk -Algorithm SHA256
 ## 使用方法
 
 1. 打开微信并进入「猛鬼宿舍」。
-2. 打开「宿舍 · 锁定」，点击 **运行**。
-3. 返回小游戏，等待悬浮窗显示连接成功。
+2. 点击桌面的「宿舍 · 锁定」图标，悬浮球自动出现并返回原界面。
+3. 点击悬浮球展开面板，等待连接成功。
 4. 按需开启金币、闪电、蜜獾币锁定或 **跳过广告**。
 5. 关闭单项开关恢复该项正常逻辑；关闭悬浮窗解除全部控制。
 
@@ -183,13 +185,22 @@ java -cp artifacts/test-classes io.github.mgss.lock.BundlePatcherCurrentTest pat
 
 该检查覆盖注入字段、原脚本保留、特征拒绝和猎梦者独立降级。资源消费、广告奖励与猎梦者操控的实机验收另行记录。
 
+包版本 117 使用独立的混淆脚本检查用例：
+
+```bash
+javac -d artifacts/test-classes android/app/src/main/java/io/github/mgss/lock/BundlePatcher.java tests/BundlePatcherObfuscatedTest.java
+java -cp artifacts/test-classes io.github.mgss.lock.BundlePatcherObfuscatedTest path/to/package-117.wxapkg android/app/src/main/assets/controller.js android/app/src/main/assets/ghost.js
+```
+
+1.1.4 已在微信 8.0.80、游戏包 117 上覆盖安装并重启验证：目标脚本连接，金币与闪电均为 `999999`；关闭金币后增长到 `1000001`，重新开启恢复锁定。求生模式的猎梦者等级操作保持禁用。广告奖励和本人猎梦者对战待验收，未运行自动化行为测试。
+
 电脑端 Frida 调试、资源扫描和运行时命令详见 [电脑诊断工具](docs/diagnostics.md)。
 
 ## 常见问题
 
 **面板被小游戏遮挡**
 
-窗口层叠顺序取决于创建时机。先进入小游戏，再点击 **运行**；如仍被遮挡，关闭悬浮窗后重新点击 **运行**。
+窗口层叠顺序取决于创建时机。先进入小游戏，再点击桌面图标；如仍被遮挡，关闭悬浮窗后重新点击桌面图标。
 
 **模块没有连接或资源没有锁定**
 

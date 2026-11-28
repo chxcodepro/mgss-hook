@@ -56,7 +56,7 @@ public final class FloatingService extends Service {
         NotificationManager notifications = getSystemService(NotificationManager.class);
         NotificationChannel channel = new NotificationChannel("locks", "悬浮窗", NotificationManager.IMPORTANCE_LOW);
         channel.setShowBadge(false); notifications.createNotificationChannel(channel);
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getService(this, 0, new Intent(this, FloatingService.class).setAction("show"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, FloatingService.class).setAction("stop"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         startForeground(41, new Notification.Builder(this, "locks").setSmallIcon(R.drawable.ic_lock)
             .setContentTitle("宿舍 · 锁定").setContentText("悬浮窗运行中").setContentIntent(open)
@@ -71,11 +71,12 @@ public final class FloatingService extends Service {
             PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.LEFT;
         params.x = position.getInt("x", Ui.dp(this, 12)); params.y = position.getInt("y", Ui.dp(this, 96));
-        show(true); handler.post(tick);
+        show(false); handler.post(tick);
     }
     @Override public int onStartCommand(Intent intent, int flags, int id) {
         if (intent != null && "stop".equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
         if (manager != null && intent != null && "show".equals(intent.getAction()) && !expanded) show(true);
+        if (manager != null && intent != null && "bubble".equals(intent.getAction()) && expanded) show(false);
         return START_STICKY;
     }
     private void show(boolean open) {
@@ -193,7 +194,7 @@ public final class FloatingService extends Service {
             if (applied && b.getBoolean(key + "Applied")) active++;
             if ("ad".equals(key)) { values[i].setText(adStatus(ready, b)); continue; }
             long value = b.getLong(key + "Value", -1);
-            values[i].setText(ready && value >= 0 ? number.format(value) : b.getBoolean(key) ? "999,999" : "—");
+            values[i].setText(ready && value >= 0 ? number.format(value) : "—");
         }
         updating = false; count.setText(applied ? active + "/" + State.KEYS.length : "");
     }

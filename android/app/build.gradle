@@ -18,8 +18,8 @@ android {
         applicationId 'io.github.mgss.lock'
         minSdk 30
         targetSdk 34
-        versionCode 6
-        versionName '1.1.2'
+        versionCode 8
+        versionName '1.1.4'
     }
     signingConfigs {
         if (hasReleaseSigning) {
